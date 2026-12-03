@@ -1,3 +1,4 @@
+use std::sync::Arc;
 use std::{
     io::{self, IsTerminal},
     process::ExitCode,
@@ -6,6 +7,15 @@ use std::{
 use anyhow::bail;
 use clap::{Parser, Subcommand};
 use core::result::Result;
+
+mod scenario;
+use scenario::Scenario;
+
+struct State {
+    scenario: Scenario,
+}
+type SharedState = Arc<State>;
+
 
 #[derive(Parser)]
 struct Args {
