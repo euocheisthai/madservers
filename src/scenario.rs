@@ -1,9 +1,11 @@
+use serde::Deserialize;
 use std::path::PathBuf;
 
-//#[derive(Debug)]
+#[derive(Debug, Deserialize)]
 pub struct Scenario {
-    name: String,
-    namespaced: bool,
-    templates_dir: PathBuf,
-    hints: Vec<String>
+    pub name: String,
+    pub description: String,
+    pub namespaced: bool,
+    pub hints: Vec<String>,
+    // manifests live in <scenario>/manifests/
 }

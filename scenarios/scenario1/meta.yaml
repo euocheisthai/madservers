@@ -1,0 +1,6 @@
+name: someshit
+description: blah blah
+namespaced: true
+hints:
+  - some hint
+  - another hint

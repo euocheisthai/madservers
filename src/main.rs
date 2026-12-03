@@ -11,18 +11,23 @@ use core::result::Result;
 mod scenario;
 use scenario::Scenario;
 
+mod list;
+use list::list;
+
+mod bootstrap;
+use bootstrap::bootstrap;
+
 struct State {
     scenario: Scenario,
 }
 type SharedState = Arc<State>;
-
 
 #[derive(Parser)]
 struct Args {
     #[command(subcommand)]
     command: Option<Command>,
 
-    #[arg(short, long, action = clap::ArgAction::Count, default_value_t = 0)]
+    #[arg(short, long, action = clap::ArgAction::Count, default_value_t = 1)]
     debug: u8,
 }
 
@@ -37,7 +42,7 @@ enum Command {
     Check,
 }
 
-fn main() -> Result<ExitCode,anyhow::Error> {
+fn main() -> Result<ExitCode, anyhow::Error> {
     let args: Args = Args::parse();
 
     match args.debug {
@@ -53,14 +58,18 @@ fn main() -> Result<ExitCode,anyhow::Error> {
             }
         }
         Some(Command::List) => {
-            println!("yep heres a list");
+            list();
             return Ok(ExitCode::SUCCESS);
         }
-        Some(Command::Bootstrap { bootstrap_scenario_name }) => {
-            println!("bootstrap");
+        Some(Command::Bootstrap {
+            bootstrap_scenario_name,
+        }) => {
+            bootstrap();
             return Ok(ExitCode::SUCCESS);
         }
-        Some(Command::Start { start_scenario_name }) => {
+        Some(Command::Start {
+            start_scenario_name,
+        }) => {
             println!("start");
             return Ok(ExitCode::SUCCESS);
         }
@@ -81,5 +90,5 @@ fn main() -> Result<ExitCode,anyhow::Error> {
             return Ok(ExitCode::SUCCESS);
         }
     }
-    return Ok(ExitCode::SUCCESS)
+    return Ok(ExitCode::SUCCESS);
 }
