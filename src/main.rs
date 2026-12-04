@@ -1,3 +1,4 @@
+use std::path::PathBuf;
 use std::sync::Arc;
 use std::{
     io::{self, IsTerminal},
@@ -18,7 +19,7 @@ mod bootstrap;
 use bootstrap::bootstrap;
 
 struct State {
-    scenarios_base_dir: String,
+    start_dir: PathBuf,
     scenario: Option<Scenario>,
 }
 type SharedState = Arc<State>;
@@ -46,14 +47,17 @@ enum Command {
 fn main() -> Result<ExitCode, anyhow::Error> {
     let args: Args = Args::parse();
 
-    // let scenarios_base_dir: String =
-    //     std::env::var("MADSERVERS_SCENARIOS_PATH").unwrap_or("./scenarios".to_string());
-
     match args.debug {
         0 => println!("Debug mode is off"),
         1 => println!("Debug mode is on"),
         _ => println!("Don't be crazy"),
     }
+
+    let start_dir: std::path::PathBuf = std::env::current_dir().unwrap();
+    let app_state: SharedState = Arc::new(State {
+        start_dir,
+        scenario: None,
+    });
 
     match args.command {
         None => {
@@ -75,6 +79,13 @@ fn main() -> Result<ExitCode, anyhow::Error> {
             start_scenario_name,
         }) => {
             println!("start");
+            // what does it mean for a scenario to be started?
+            // - `app_state` is loaded into memory with `scenario` being set
+            // - some watcher is watching for a condition to become true
+            // which condition? running `completion_check_path` every ? sec and checking?
+            // - scenario is over as soon as this condition == true
+            //
+            // alternatively, you have to manually run `madservers check` to launch this script
             return Ok(ExitCode::SUCCESS);
         }
         Some(Command::Destroy) => {
