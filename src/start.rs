@@ -8,6 +8,7 @@ pub fn start(scenario_name: String, app_state: SharedState) -> anyhow::Result<()
         .into_iter()
         .next()
         .context("no scenario was returned by the loader")?;
+
     load_scenario(scenario, app_state);
     // start watcher - watcher();
 
