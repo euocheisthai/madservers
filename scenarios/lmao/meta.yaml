@@ -1,0 +1,7 @@
+name: template
+description: template description
+namespaced: true
+hints:
+  - don't make it too easy
+  - don't make it too hard
+  - wash your plate asap after eating buckwheat

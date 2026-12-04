@@ -8,9 +8,9 @@ use std::{
 };
 
 pub fn list() {
-    let scenarios_search: String =
+    let scenarios_base_dir: String =
         env::var("MADSERVERS_SCENARIOS_PATH").unwrap_or("./scenarios".to_string());
-    let paths = std::fs::read_dir(Path::new(&scenarios_search)).unwrap();
+    let paths = std::fs::read_dir(Path::new(&scenarios_base_dir)).unwrap();
     for path in paths {
         let meta_yaml = path.unwrap().path().join("meta.yaml");
         let _ = match std::fs::File::open(&meta_yaml) {

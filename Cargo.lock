@@ -200,6 +200,7 @@ version = "0.1.0"
 dependencies = [
  "anyhow",
  "clap",
+ "recursive_copy",
  "serde",
  "serde_json",
  "serde_yaml",
@@ -241,6 +242,15 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "1fbf4db142a473a8d80c26bbf18454ed458bf8d26c8219c331daecfdbd079001"
 dependencies = [
  "proc-macro2",
+]
+
+[[package]]
+name = "recursive_copy"
+version = "2.1.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "9b3c5d4abd4c3dffed63cf25b2e95c197c0660d19d58fc99870728ec7dffcbde"
+dependencies = [
+ "walkdir_minimal",
 ]
 
 [[package]]
@@ -363,6 +373,12 @@ name = "utf8parse"
 version = "0.2.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "06abde3611657adf66d383f00b093d7faecc7fa57071cce2578660c9f1010821"
+
+[[package]]
+name = "walkdir_minimal"
+version = "1.3.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "b869fe18f09ce759d5ce9c990d734f529f749ad8e4c7ad3f50e3d48e232b446c"
 
 [[package]]
 name = "windows-link"

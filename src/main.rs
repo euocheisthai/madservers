@@ -18,7 +18,8 @@ mod bootstrap;
 use bootstrap::bootstrap;
 
 struct State {
-    scenario: Scenario,
+    scenarios_base_dir: String,
+    scenario: Option<Scenario>,
 }
 type SharedState = Arc<State>;
 
@@ -45,6 +46,9 @@ enum Command {
 fn main() -> Result<ExitCode, anyhow::Error> {
     let args: Args = Args::parse();
 
+    // let scenarios_base_dir: String =
+    //     std::env::var("MADSERVERS_SCENARIOS_PATH").unwrap_or("./scenarios".to_string());
+
     match args.debug {
         0 => println!("Debug mode is off"),
         1 => println!("Debug mode is on"),
@@ -64,7 +68,7 @@ fn main() -> Result<ExitCode, anyhow::Error> {
         Some(Command::Bootstrap {
             bootstrap_scenario_name,
         }) => {
-            bootstrap();
+            bootstrap(bootstrap_scenario_name)?;
             return Ok(ExitCode::SUCCESS);
         }
         Some(Command::Start {
