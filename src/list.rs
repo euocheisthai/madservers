@@ -1,42 +1,51 @@
 use crate::scenario::Scenario;
-use serde_yaml;
-use std::{
-    env,
-    path::{Path},
-};
+use anyhow::{Context, bail};
+use std::{env, fs, path::Path};
 
-pub fn list() {
+pub fn list() -> anyhow::Result<()> {
+    let scenarios: Vec<Scenario> = get_scenario_info(None)?;
     println!("Available scenarios:");
-    get_scenario_info(None);
+    for scenario in scenarios {
+        println!(
+            "Scenario: {:?}\nDescription: {:?}\nOnly needs a namespace: {:?}",
+            scenario.name, scenario.description, scenario.namespaced
+        );
+    }
+    Ok(())
 }
 
-pub fn get_scenario_info(scenario_name: Option<&str>) {
+// load all scenarios or the one w directory matching scenario_name
+pub fn get_scenario_info(scenario_name: Option<&str>) -> anyhow::Result<Vec<Scenario>> {
     let scenarios_base_dir: String =
         env::var("MADSERVERS_SCENARIOS_PATH").unwrap_or("./scenarios".to_string());
-    let paths = std::fs::read_dir(Path::new(&scenarios_base_dir)).unwrap();
-    let paths = paths.filter(|path| {
-        let binding = path.as_ref().unwrap().path();
-        let dir_name = binding.file_name().unwrap();
-        match scenario_name {
-            Some(name) => dir_name == name,
-            None => true,
+    let paths = fs::read_dir(Path::new(&scenarios_base_dir))
+        .with_context(|| format!("could not read scenarios directory: {scenarios_base_dir}"))?;
+    let mut scenarios = Vec::new();
+
+    for entry in paths {
+        let entry = entry.context("could not read a scenario directory entry")?;
+        if let Some(name) = scenario_name {
+            if entry.file_name() != name {
+                continue;
+            }
         }
-    });
-    for path in paths {
-        let meta_yaml = path.unwrap().path().join("meta.yaml");
-        let _ = match std::fs::File::open(&meta_yaml) {
-            Ok(f) => {
-                let data_f: Scenario = serde_yaml::from_reader(f).unwrap();
-                println!(
-                    "Scenario: {:?}\nDescription: {:?}\nOnly needs a namespace: {:?}",
-                    data_f.name.as_str(),
-                    data_f.description.as_str(),
-                    data_f.namespaced
-                );
-            }
-            Err(e) => {
-                eprintln!("can't find meta_yaml in {:?}: {}", meta_yaml, e);
-            }
-        };
+        if !entry.file_type()?.is_dir() {
+            continue;
+        }
+
+        let meta_yaml = entry.path().join("meta.yaml");
+        let file = fs::File::open(&meta_yaml)
+            .with_context(|| format!("could not open {}", meta_yaml.display()))?;
+        let scenario: Scenario = serde_yaml::from_reader(file)
+            .with_context(|| format!("could not parse {}", meta_yaml.display()))?;
+        scenarios.push(scenario);
     }
+
+    if let Some(name) = scenario_name {
+        if scenarios.is_empty() {
+            bail!("scenario '{name}' not found in {scenarios_base_dir}");
+        }
+    }
+
+    Ok(scenarios)
 }

@@ -72,7 +72,7 @@ fn main() -> Result<ExitCode, anyhow::Error> {
             }
         }
         Some(Command::List) => {
-            list();
+            list()?;
             return Ok(ExitCode::SUCCESS);
         }
         Some(Command::Bootstrap {
@@ -84,7 +84,7 @@ fn main() -> Result<ExitCode, anyhow::Error> {
         Some(Command::Start {
             scenario_name,
         }) => {
-            start(scenario_name); // loads data to a shared state
+            start(scenario_name, app_state)?; // loads data to a shared state
             // what does it mean for a scenario to be started?
             // - `app_state` is loaded into memory with `scenario` being set
             // - some watcher is watching for a condition to become true
