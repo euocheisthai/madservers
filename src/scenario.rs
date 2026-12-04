@@ -9,7 +9,11 @@ pub struct Scenario {
     pub namespaced: bool,
     pub hints: Vec<String>,
 
-    #[default = "check.sh"]
+    #[default = "check.sh"] #[serde(default = "default_check")]
     pub completion_check_path: String
     // manifests live in <scenario>/manifests/, check in <scenario>/check.sh
+}
+
+fn default_check() -> String {
+    "check.sh".to_string()
 }

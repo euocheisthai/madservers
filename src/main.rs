@@ -18,6 +18,12 @@ use list::list;
 mod bootstrap;
 use bootstrap::bootstrap;
 
+mod start;
+use start::start;
+
+mod check;
+use check::check;
+
 struct State {
     start_dir: PathBuf,
     scenario: Option<Scenario>,
@@ -36,12 +42,12 @@ struct Args {
 #[derive(Subcommand)]
 enum Command {
     List,
-    Bootstrap { bootstrap_scenario_name: String },
-    Start { start_scenario_name: String },
+    Bootstrap { scenario_name: String },
+    Start { scenario_name: String },
+    Check,
     Destroy,
     Reset,
     Hint,
-    Check,
 }
 
 fn main() -> Result<ExitCode, anyhow::Error> {
@@ -70,15 +76,15 @@ fn main() -> Result<ExitCode, anyhow::Error> {
             return Ok(ExitCode::SUCCESS);
         }
         Some(Command::Bootstrap {
-            bootstrap_scenario_name,
+            scenario_name,
         }) => {
-            bootstrap(bootstrap_scenario_name)?;
+            bootstrap(scenario_name)?;
             return Ok(ExitCode::SUCCESS);
         }
         Some(Command::Start {
-            start_scenario_name,
+            scenario_name,
         }) => {
-            println!("start");
+            start(scenario_name); // loads data to a shared state
             // what does it mean for a scenario to be started?
             // - `app_state` is loaded into memory with `scenario` being set
             // - some watcher is watching for a condition to become true
@@ -86,6 +92,10 @@ fn main() -> Result<ExitCode, anyhow::Error> {
             // - scenario is over as soon as this condition == true
             //
             // alternatively, you have to manually run `madservers check` to launch this script
+            return Ok(ExitCode::SUCCESS);
+        }
+        Some(Command::Check{}) => {
+            // check(); // some shared state data loaded in start()
             return Ok(ExitCode::SUCCESS);
         }
         Some(Command::Destroy) => {
@@ -100,10 +110,7 @@ fn main() -> Result<ExitCode, anyhow::Error> {
             println!("hint");
             return Ok(ExitCode::SUCCESS);
         }
-        Some(Command::Check) => {
-            println!("check");
-            return Ok(ExitCode::SUCCESS);
-        }
+
     }
     return Ok(ExitCode::SUCCESS);
 }
