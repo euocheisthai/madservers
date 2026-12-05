@@ -1,9 +1,8 @@
 use crate::SharedState;
 use crate::list::get_scenario_info;
 use crate::scenario::Scenario;
-use anyhow::Context;
-use {interprocess::local_socket::prelude::*, std::os::unix::prelude::*};
 use crate::sockets::*;
+use anyhow::Context;
 
 pub async fn start(
     scenario_name: String,
@@ -17,19 +16,14 @@ pub async fn start(
     // 1. save state to memory w the loaded scenario
     app_state.scenario = Some(scenario);
 
-    // 2. read messages from a local socket
-    let l = match listener().await {
+    // 2. start reading messages from a local socket
+    let _ = match listener(app_state).await {
         Ok(l) => l,
         Err(e) => return Err(e),
     };
 
-    // to be moved to a function from check/hint/reset - anything that will modify the state after a scenario is started
-    let s = match send_request_to_socket().await {
-        Ok(op) => op,
-        Err(e) => return Err(e),
-    };
-
     // 3. spawn a watcher that periodically reads state from memory -> executes the correct check.sh -> updates state -> wait a few seconds -> repeats it
+    // this will be done in sockets.rs (i think)
 
     Ok(())
 }

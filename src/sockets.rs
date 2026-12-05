@@ -1,7 +1,9 @@
-pub async fn listener() -> Result<(), Box<dyn std::error::Error>> {
+use crate::SharedState;
+
+pub async fn listener(mut app_state: SharedState) -> Result<(), Box<dyn std::error::Error>> {
     use {
         interprocess::local_socket::{
-            GenericNamespaced, ListenerOptions,
+            GenericFilePath, ListenerOptions,
             tokio::{Stream, prelude::*},
         },
         std::io,
@@ -11,31 +13,15 @@ pub async fn listener() -> Result<(), Box<dyn std::error::Error>> {
         },
     };
 
-    // receives the server’s end of one accepted client connection
-    async fn handle_conn(conn: Stream) -> io::Result<()> {
-        let mut recver = BufReader::new(&conn);
-        let mut sender = &conn;
-
-        let mut buffer = String::with_capacity(128);
-
-        let send = sender.write_all(b"Hello from server!\n");
-        let recv = recver.read_line(&mut buffer);
-
-        try_join!(recv, send)?;
-
-        drop(conn);
-
-        // read_line keeps the line feed at the end.
-        print!("Client answered: {buffer}");
-        Ok(())
-    }
-
     let printname = "/tmp/madservers.sock";
-    let name = printname.to_ns_name::<GenericNamespaced>()?;
+    let name = printname.to_fs_name::<GenericFilePath>()?;
 
-    let listener = match ListenerOptions::new().name(name).create_tokio() {
+    let listener = match ListenerOptions::new()
+        .try_overwrite(true)
+        .name(name)
+        .create_tokio()
+    {
         Err(e) if e.kind() == io::ErrorKind::AddrInUse => {
-            // use the .try_overwrite(true) listener option to try to replace the socket
             eprintln!(
                 "Error: could not start server because the socket file is \
                 occupied. Please check if {printname} is in use by another \
@@ -57,12 +43,36 @@ pub async fn listener() -> Result<(), Box<dyn std::error::Error>> {
             }
         };
 
-        // multiple clients could be processed simultaneously
-        tokio::spawn(async move {
-            if let Err(e) = handle_conn(conn).await {
-                eprintln!("Error while handling connection: {e}");
-            }
-        });
+        if let Err(e) = handle_conn(conn, &mut app_state).await {
+            eprintln!("Error while handling connection: {e}");
+        }
+    }
+
+    // receives the server’s end of one accepted client connection, do meaningful stuff here
+    async fn handle_conn(conn: Stream, app_state: &mut SharedState) -> io::Result<()> {
+        let mut recver = BufReader::new(&conn);
+        let mut sender = &conn;
+
+        let mut buffer = String::with_capacity(128);
+
+        let send = sender.write_all(b"Hello from server!\n"); // this needs to be replaced w meaningful operations
+        let recv = recver.read_line(&mut buffer); // reads into the provided buffer
+        // let _ = receiver.read_line(&mut buffer); // reads into the provided buffer
+        // let response: &str = match buffer.trim() {
+        //     "ping" => "pong\n",
+        //     "hint" => "Hints are not implemented yet\n",
+        //     "check" => "Checking is not implemented yet\n",
+        //     _ => "blah blah\n",
+        // };
+        // sender.write_all(response.as_bytes()).await?;
+
+        try_join!(recv, send)?;
+
+        drop(conn);
+
+        // read_line keeps the line feed at the end.
+        print!("Client says: {buffer}");
+        Ok(())
     }
 }
 
@@ -70,7 +80,7 @@ pub async fn listener() -> Result<(), Box<dyn std::error::Error>> {
 pub async fn send_request_to_socket() -> Result<(), Box<dyn std::error::Error>> {
     use {
         interprocess::local_socket::{
-            GenericFilePath, GenericNamespaced,
+            GenericFilePath,
             tokio::{Stream, prelude::*},
         },
         tokio::{
@@ -85,15 +95,15 @@ pub async fn send_request_to_socket() -> Result<(), Box<dyn std::error::Error>> 
     let mut sender = &conn;
     let mut receiver = BufReader::new(&conn);
 
-    let send = sender.write_all(b"Hello from client!\n");
-    let recv = receiver.read_line(&mut buffer); // reads into the provided buffer
+    let send = sender.write_all(b"Hello from client!\n"); // send a meaningful command instead of a greeting
 
+    let recv = receiver.read_line(&mut buffer);
     try_join!(send, recv)?;
 
     drop(receiver);
     drop(conn);
 
-    println!("Server answered: {buffer}");
+    println!("Server says: {buffer}");
     //{
     Ok(())
 }

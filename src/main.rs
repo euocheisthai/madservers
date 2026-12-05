@@ -1,5 +1,3 @@
-use std::path::PathBuf;
-// use std::sync::Arc;
 use std::{
     io::{self, IsTerminal},
     process::ExitCode,
@@ -21,11 +19,10 @@ use bootstrap::bootstrap;
 mod start;
 use start::start;
 
-mod check;
-use check::check;
+mod hint;
+use hint::hint;
 
 mod sockets;
-use sockets::listener;
 
 struct State {
     scenario: Option<Scenario>,
@@ -96,7 +93,7 @@ async fn main() -> Result<ExitCode, anyhow::Error> {
             return Ok(ExitCode::SUCCESS);
         }
         Some(Command::Hint) => {
-            println!("hint");
+            hint().await.unwrap();
             return Ok(ExitCode::SUCCESS);
         }
     }
