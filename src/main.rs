@@ -1,5 +1,5 @@
 use std::path::PathBuf;
-use std::sync::Arc;
+// use std::sync::Arc;
 use std::{
     io::{self, IsTerminal},
     process::ExitCode,
@@ -24,11 +24,13 @@ use start::start;
 mod check;
 use check::check;
 
+mod sockets;
+use sockets::listener;
+
 struct State {
-    start_dir: PathBuf,
     scenario: Option<Scenario>,
 }
-type SharedState = Arc<State>;
+type SharedState = State; // used to be Arc<State>;
 
 #[derive(Parser)]
 struct Args {
@@ -50,7 +52,8 @@ enum Command {
     Hint,
 }
 
-fn main() -> Result<ExitCode, anyhow::Error> {
+#[tokio::main]
+async fn main() -> Result<ExitCode, anyhow::Error> {
     let args: Args = Args::parse();
 
     match args.debug {
@@ -59,11 +62,8 @@ fn main() -> Result<ExitCode, anyhow::Error> {
         _ => println!("Don't be crazy"),
     }
 
-    let start_dir: std::path::PathBuf = std::env::current_dir().unwrap();
-    let app_state: SharedState = Arc::new(State {
-        start_dir,
-        scenario: None,
-    });
+    let _start_dir: std::path::PathBuf = std::env::current_dir().unwrap();
+    let mut app_state: SharedState = State { scenario: None };
 
     match args.command {
         None => {
@@ -75,26 +75,15 @@ fn main() -> Result<ExitCode, anyhow::Error> {
             list()?;
             return Ok(ExitCode::SUCCESS);
         }
-        Some(Command::Bootstrap {
-            scenario_name,
-        }) => {
+        Some(Command::Bootstrap { scenario_name }) => {
             bootstrap(scenario_name)?;
             return Ok(ExitCode::SUCCESS);
         }
-        Some(Command::Start {
-            scenario_name,
-        }) => {
-            start(scenario_name, app_state)?; // loads data to a shared state
-            // what does it mean for a scenario to be started?
-            // - `app_state` is loaded into memory with `scenario` being set
-            // - some watcher is watching for a condition to become true
-            // which condition? running `completion_check_path` every ? sec and checking?
-            // - scenario is over as soon as this condition == true
-            //
-            // alternatively, you have to manually run `madservers check` to launch this script
+        Some(Command::Start { scenario_name }) => {
+            start(scenario_name, app_state).await.unwrap();
             return Ok(ExitCode::SUCCESS);
         }
-        Some(Command::Check{}) => {
+        Some(Command::Check {}) => {
             // check(); // some shared state data loaded in start()
             return Ok(ExitCode::SUCCESS);
         }
@@ -110,7 +99,6 @@ fn main() -> Result<ExitCode, anyhow::Error> {
             println!("hint");
             return Ok(ExitCode::SUCCESS);
         }
-
     }
     return Ok(ExitCode::SUCCESS);
 }
