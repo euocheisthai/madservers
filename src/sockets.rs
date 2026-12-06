@@ -1,4 +1,4 @@
-use crate::SharedState;
+use crate::{SharedState, State};
 
 pub async fn listener(mut app_state: SharedState) -> Result<(), Box<dyn std::error::Error>> {
     use {
@@ -7,10 +7,7 @@ pub async fn listener(mut app_state: SharedState) -> Result<(), Box<dyn std::err
             tokio::{Stream, prelude::*},
         },
         std::io,
-        tokio::{
-            io::{AsyncBufReadExt, AsyncWriteExt, BufReader},
-            try_join,
-        },
+        tokio::io::{AsyncBufReadExt, AsyncWriteExt, BufReader},
     };
 
     let printname = "/tmp/madservers.sock";
@@ -50,60 +47,62 @@ pub async fn listener(mut app_state: SharedState) -> Result<(), Box<dyn std::err
 
     // receives the server’s end of one accepted client connection, do meaningful stuff here
     async fn handle_conn(conn: Stream, app_state: &mut SharedState) -> io::Result<()> {
-        let mut recver = BufReader::new(&conn);
+        let mut receiver = BufReader::new(&conn);
         let mut sender = &conn;
 
-        let mut buffer = String::with_capacity(128);
+        let mut buffer = String::with_capacity(128); // 1
 
-        let send = sender.write_all(b"Hello from server!\n"); // this needs to be replaced w meaningful operations
-        let recv = recver.read_line(&mut buffer); // reads into the provided buffer
-        // let _ = receiver.read_line(&mut buffer); // reads into the provided buffer
-        // let response: &str = match buffer.trim() {
-        //     "ping" => "pong\n",
-        //     "hint" => "Hints are not implemented yet\n",
-        //     "check" => "Checking is not implemented yet\n",
-        //     _ => "blah blah\n",
-        // };
-        // sender.write_all(response.as_bytes()).await?;
-
-        try_join!(recv, send)?;
+        receiver.read_line(&mut buffer).await?;
+        let mut response = match buffer.trim() {
+            "ping" => "pong".to_string(),
+            "getstate" => serde_json::to_string(app_state)?,
+            _ => "blah blah".to_string(),
+        };
+        response.push('\n');
+        sender.write_all(response.as_bytes()).await?;
 
         drop(conn);
 
-        // read_line keeps the line feed at the end.
-        print!("Client says: {buffer}");
+        println!("Client says: {buffer}");
         Ok(())
     }
 }
 
 // ----------- client side!!!
-pub async fn send_request_to_socket() -> Result<(), Box<dyn std::error::Error>> {
+pub async fn send_request_to_socket(action: &str) -> Result<String, Box<dyn std::error::Error>> {
     use {
         interprocess::local_socket::{
             GenericFilePath,
             tokio::{Stream, prelude::*},
         },
-        tokio::{
-            io::{AsyncBufReadExt, AsyncWriteExt, BufReader},
-            try_join,
-        },
+        tokio::io::{AsyncBufReadExt, AsyncWriteExt, BufReader},
     };
     let name = "/tmp/madservers.sock".to_fs_name::<GenericFilePath>()?;
-    let mut buffer = String::with_capacity(128);
-    let conn = Stream::connect(name).await?; // this is client side connecting to an existing server, so i need a server side socker setup too, from where i'll be serving messages and state
-
+    let conn = Stream::connect(name).await?;
     let mut sender = &conn;
+
+    let request = format!("{action}\n");
+    sender.write_all(request.as_bytes()).await?;
+
+    // read what the server responded with
     let mut receiver = BufReader::new(&conn);
-
-    let send = sender.write_all(b"Hello from client!\n"); // send a meaningful command instead of a greeting
-
-    let recv = receiver.read_line(&mut buffer);
-    try_join!(send, recv)?;
+    let mut buffer = String::with_capacity(128);
+    if receiver.read_line(&mut buffer).await? == 0 {
+        return Err(std::io::Error::new(
+            std::io::ErrorKind::UnexpectedEof,
+            "server closed the connection without a response",
+        )
+        .into());
+    }
 
     drop(receiver);
     drop(conn);
 
-    println!("Server says: {buffer}");
-    //{
-    Ok(())
+    Ok(buffer)
+}
+
+pub async fn get_state() -> Result<State, Box<dyn std::error::Error>> {
+    let response = send_request_to_socket("getstate").await?;
+    let state: State = serde_json::from_str(&response)?;
+    Ok(state)
 }

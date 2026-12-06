@@ -22,11 +22,15 @@ use start::start;
 mod hint;
 use hint::hint;
 
+mod check;
+use check::check;
+
 mod sockets;
 use tokio;
 
 mod exc;
 
+#[derive(serde::Serialize, serde::Deserialize)]
 struct State {
     scenario: Option<Scenario>,
 }
@@ -50,9 +54,9 @@ enum Command {
     Bootstrap { scenario_name: String },
     Start { scenario_name: String },
     Check,
-    Destroy,
-    Reset,
     Hint,
+    Destroy,
+    Reset
 }
 
 #[tokio::main]
@@ -92,7 +96,11 @@ async fn main() -> Result<ExitCode, anyhow::Error> {
             return Ok(ExitCode::SUCCESS);
         }
         Some(Command::Check {}) => {
-            // check(); // some shared state data loaded in start()
+            check().await.map_err(|e| anyhow::anyhow!("{e}"))?;
+            return Ok(ExitCode::SUCCESS);
+        }
+        Some(Command::Hint) => {
+            hint().await.map_err(|e| anyhow::anyhow!("{e}"))?;
             return Ok(ExitCode::SUCCESS);
         }
         Some(Command::Destroy) => {
@@ -101,10 +109,6 @@ async fn main() -> Result<ExitCode, anyhow::Error> {
         }
         Some(Command::Reset) => {
             println!("reset");
-            return Ok(ExitCode::SUCCESS);
-        }
-        Some(Command::Hint) => {
-            hint().await.unwrap();
             return Ok(ExitCode::SUCCESS);
         }
     }

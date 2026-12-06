@@ -1,8 +1,8 @@
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 use std::path::{Path, PathBuf};
 use smart_default::SmartDefault;
 
-#[derive(Debug, Deserialize, SmartDefault)]
+#[derive(Debug, Serialize, Deserialize, SmartDefault)]
 pub struct Scenario {
     pub name: String,
     pub description: String,
