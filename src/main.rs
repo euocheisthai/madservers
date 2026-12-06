@@ -23,16 +23,22 @@ mod hint;
 use hint::hint;
 
 mod sockets;
+use tokio;
+
+mod exc;
 
 struct State {
     scenario: Option<Scenario>,
 }
-type SharedState = State; // used to be Arc<State>;
+type SharedState = State;
 
 #[derive(Parser)]
 struct Args {
     #[command(subcommand)]
     command: Option<Command>,
+
+    #[arg(long, value_name = "TASK")]
+    exc: Option<u8>,
 
     #[arg(short, long, action = clap::ArgAction::Count, default_value_t = 1)]
     debug: u8,
@@ -52,6 +58,11 @@ enum Command {
 #[tokio::main]
 async fn main() -> Result<ExitCode, anyhow::Error> {
     let args: Args = Args::parse();
+
+    if let Some(task) = args.exc {
+        exc::run(task).await?;
+        return Ok(ExitCode::SUCCESS);
+    }
 
     match args.debug {
         0 => println!("Debug mode is off"),
